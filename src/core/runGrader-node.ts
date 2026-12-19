@@ -1,4 +1,5 @@
-import ts from "typescript";
+import { API, ModuleKind } from "typescript/sync";
+import { ScriptTarget } from "typescript/ast";
 import { deepEqual } from "../grade/deepEqual";
 import { friendly } from "../grade/friendly";
 import { fmt } from "../grade/fmt";
@@ -7,13 +8,15 @@ import { graders } from "../graders/registry";
 
 export type { GradeResult, CaseResult };
 
+// TypeScript 7 では従来の JS API（ts.transpileModule など）が無くなり、
+// ネイティブ（Go）のコンパイラに問い合わせる typescript/sync の API に変わった。
+// API はコンパイラのプロセスを起動するので、テスト実行中は 1 つを使い回す。
+let tsApi: API | undefined;
+
 function transpileTs(code: string): string {
-  return ts.transpileModule(code, {
-    compilerOptions: {
-      target: ts.ScriptTarget.ES2020,
-      module: ts.ModuleKind.None,
-      strict: false,
-    },
+  tsApi ??= new API();
+  return tsApi.transpileModule(code, {
+    compilerOptions: { target: ScriptTarget.ES2020, module: ModuleKind.ESNext, strict: false },
   }).outputText;
 }
 
